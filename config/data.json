@@ -1,13 +1,12 @@
 {
   "layout": {"sequence": "sequences", "input": "inputs", "reference": "references", "aux": "auxiliary"},
-  "legacy_layout": {"sequence": "IWUV", "input": "raw-890", "reference": "reference-890"},
+  "legacy_layout": {"sequence": "IWUV"},
   "legacy_sources": {"sequence": "iwuv", "stills": "uieb-all", "stills-split": "uieb-split"},
   "fields": {"sequence": "iwuv", "aux_selection": "lol_selection", "excluded": "excluded_uieb"},
   "scratch_single_metric": "iwuv_single",
   "domains": {"primary": "UIEB", "aux": "LOL"},
   "splits": {
     "sequence_clips": {"train": 1060, "val": 150, "test": 105},
-    "pairs": 890,
     "test_count": 50,
     "aux_train": 475,
     "aux_total": 485,
