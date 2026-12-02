@@ -1,150 +1,58 @@
 # A Physics-Guided Framework for Underwater Video Enhancement in Aquaculture Environments
 
-This repository provides the dataset resources, evaluation utilities, reproducibility information, and supplementary materials for our work on **physics-guided weakly supervised underwater video enhancement for aquaculture environments**.
+This repository contains the five-frame UVE training and inference code, enhanced images, per-image scores, and evaluation scripts. The generator estimates underwater degradation components and refines the restored frames with spatiotemporal Mamba blocks.
 
-## IWUV Dataset
+## Materials for reproducing the tables
 
-We introduce the **Inland Water Underwater Video (IWUV) dataset**, collected in real aquaculture environments with diverse underwater degradations, including turbidity, non-uniform illumination, color distortion, suspended-particle interference, occlusion, and dynamic scene changes.
+| Folder | Contents | How to use it |
+| --- | --- | --- |
+| [A — Enhanced outputs](A/) | Images grouped by method, the [original evaluation record](A/1.xlsx), and the [recomputed baseline scores](A/2.csv). | Match each enhanced image to its reference by filename. The original workbook documents the duplicated entries in the earlier comparison. Use the CSV for the corrected baseline comparison. |
+| [B — Random-seed results](B/) | Outputs for seeds 4, 42, 123, 2024, and 3407, with a [per-image and per-seed workbook](B/3.xlsx). | For the paired UIEB results, average the 50 image scores within each seed, then compute the mean and sample standard deviation across the five seed averages. The 250 records cover the same 50 image pairs. |
+| [C — Evaluation code](C/) | [PSNR, SSIM and LPIPS](C/PSNR_SSIM_LPIPS.py), [underwater image-quality metrics](C/right-Underwater-image-evaluation-metrics/), and video-quality tools for [DOVER](C/DOVER-master/), [FAST-VQA](C/FAST-VQA-and-FasterVQA-dev/) and [VSFA](C/VSFA-master/). | Set input, reference and output paths for the metric being evaluated. Video-quality tools have their own dependencies and pretrained evaluation weights. |
 
-### Dataset protocol
+## IWUV dataset
 
-The IWUV data are partitioned at the **source-video level before sequence construction** to avoid overlap between model-development and evaluation subsets.
+- [IWUV dataset package — Google Drive](https://drive.google.com/drive/folders/1KNclntJYwPm4SKDm6jheOOVMnkB8PWWZ?usp=sharing)
+- [Complete video resources — Baidu Netdisk](https://pan.baidu.com/s/1aDUMFCk1-qVB29uUQ8QeGg). Extraction code: `1234`.
 
-- Each input sequence contains **5 consecutive frames**.
-- A total of **1,315 five-frame sequences** are used for sequence-level experiments:
-  - **1,060 training sequences**
-  - **150 validation sequences**
-  - **105 sequence-level test sequences**
-- The source videos used to construct the training, validation, and sequence-level test subsets are mutually exclusive.
-- An additional **114 complete videos** from different acquisition sites and recording periods are reserved for **independent held-out video-level evaluation**.
-- Frames from these 114 held-out videos are not used for training, validation, checkpoint selection, or hyperparameter tuning.
+## Installation
 
-## Dataset Download
-
-### IWUV dataset package — Google Drive
-
-https://drive.google.com/drive/folders/1KNclntJYwPm4SKDm6jheOOVMnkB8PWWZ?usp=sharing
-
-### Complete video resources — Baidu Netdisk
-
-https://pan.baidu.com/s/1aDUMFCk1-qVB29uUQ8QeGg
-
-Password: `1234`
-
-## Training and Evaluation Protocol
-
-The proposed model is trained using IWUV training sequences together with an independent **unpaired clean-domain reference set**.
-
-- **840 high-quality UIEB reference images** are used only for unpaired clean-domain guidance.
-- **475 clean LOL images** are additionally used as clean-domain references.
-- The clean-domain images are not paired with IWUV sequences.
-- The remaining **50 UIEB image pairs** are reserved exclusively for full-reference evaluation.
-- The **UIEB Challenging-60** images are used only for no-reference evaluation.
-- MVK is used for cross-dataset video evaluation without adaptation.
-- DeepFish is used for zero-shot downstream fish-detection evaluation without enhancement-model fine-tuning.
-
-No clean reference images are required during inference.
-
-## Software Environment
-
-The main experimental environment is:
-
-- **OS:** Ubuntu 22.04
-- **Python:** 3.12
-- **PyTorch:** 2.8.0
-- **CUDA:** 12.8
-- **GPU:** NVIDIA Tesla V100, 32 GB
-
-Install the exact software dependencies from the released environment file:
+Run the following commands from the repository root. The public implementation has been checked with Python 3.10 and PyTorch 2.1.1. Install compatible builds of PyTorch and torchvision for your CUDA environment, then install the project requirements.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+mkdir -p pretrained
+curl -fL https://download.pytorch.org/models/vgg16-397923af.pth -o pretrained/vgg16-397923af.pth
 ```
 
-## Main Training Settings
+The frozen VGG16 weights are used by the style loss during training.
 
-- Input sequence length: **5 frames**
-- Crop size: **256 × 256**
-- Batch size: **8**
-- Optimizer: **Adam**
-- Initial learning rate: **2 × 10^-4**
-- Training epochs: **200**
-- Random seeds: **4, 42, 123, 3407, 2024**
-- Model selection: best checkpoint on the validation set
-- Reported results for our model: mean ± standard deviation across five independent runs
+## Train UVE on IWUV sequences
 
-### Final loss weights
+Put the five-frame sequence data under `LRM/sequences/`, including the frame directories and `manifests/`. Place the paired image collections used to prepare the reference pool in `LRM/inputs/` and `LRM/references/`. If preparing the pool for the first time, replace the auxiliary directory below with your local LOL high-exposure training directory.
 
-| Hyperparameter | Final value |
-|---|---:|
-| `lambda_deg` | 1.0 |
-| `lambda_cdg` | 1.0 |
-| `lambda_A` | 0.01 |
-| `lambda_N` | 0.01 |
-| `lambda_temp` | 0.01 |
-| `lambda_adv` | 0.01 |
-| `lambda_col` | 1.0 |
-| `lambda_sty` | 0.01 |
-| `lambda_str` | 0.1 |
-
-The final hyperparameter configuration was selected using the **validation set only**, considering both frame-level enhancement quality and temporal consistency. The test sets were not used for hyperparameter tuning or checkpoint selection.
-
-Detailed candidate ranges, validation trials, and the final selection record are provided in `HYPERPARAMETERS.md`.
-
-## Evaluation Metrics and Scripts
-
-The repository provides corrected implementations for the underwater no-reference image-quality metrics used in the experiments:
-
-- UCIQE
-- UIQM
-- UICM
-- UISM
-- UIConM
-
-The corrected implementations are provided in:
-
-```text
-right-Underwater-image-evaluation-metrics/
+```bash
+python -m data.prepare --data-root LRM --input-dir inputs --reference-dir references --aux-dir /path/to/LOL/train/high --aux-list splits/LOL_train.txt
+python train.py --source sequence --data-root LRM --style-weights pretrained/vgg16-397923af.pth --epochs 200 --seed 42 --device cuda --output runs/iwuv
 ```
 
-The file:
+## Train UVE on the UIEB split
 
-```text
-underwater_metrics_ERROR.py
+Place the original UIEB images under `LRM/inputs/` and the corresponding reference collection under `LRM/references/`. The `stills-split` recipe uses the distributed filename lists to exclude the 50 evaluation pairs. It uses 796 training images and 42 validation images. Each sampled input image occupies all five frame positions. To run all five seeds on Linux:
+
+```bash
+for seed in 4 42 123 2024 3407; do
+  python train.py --source stills-split --data-root LRM --style-weights pretrained/vgg16-397923af.pth --output runs/uieb_split --epochs 200 --seed "$seed" --device cuda || exit 1
+done
 ```
 
-is retained only for documenting the previous implementation and should **not** be used to reproduce the final reported results.
+## Inference with a trained checkpoint
 
-### Basic evaluation workflow
+Training saves the validation-selected generator to `seed_<seed>/best.pt` under the chosen output directory. For independent images and genuine video frames, respectively:
 
-1. Install the required environment using `requirements.txt`.
-2. Prepare enhanced images in a separate output directory while preserving consistent file naming.
-3. Use the corrected scripts under `right-Underwater-image-evaluation-metrics/`.
-4. Apply the same preprocessing and metric implementation to all compared methods.
-5. Report the average metric values over the corresponding evaluation set.
-
-For paired UIEB evaluation, PSNR, SSIM, and LPIPS are computed between enhanced images and their aligned reference images. For video evaluation, the manuscript additionally reports VSFA, FastVQA, DOVER, and warping error (WE) using the corresponding official implementations/settings described in the paper.
-
-## Suggested Dataset Organization
-
-```text
-IWUV/
-├── train/
-├── val/
-├── sequence_test/
-└── heldout_video_test/
+```bash
+python infer.py --checkpoint runs/uieb_split/seed_42/best.pt --mode single --input /path/to/images --output results/images --device cuda
+python infer.py --checkpoint runs/iwuv/seed_42/best.pt --mode sequence --input /path/to/video_frames --output results/videos --device cuda
 ```
 
-Please keep the provided split organization unchanged when reproducing the reported experiments so that source-video separation is preserved.
-
-## Reproducibility Resources
-
-The repository provides:
-
-- IWUV dataset download links
-- complete underwater video resources
-- corrected evaluation metric implementations
-- exact software dependencies in `requirements.txt`
-- hyperparameter-selection record in `HYPERPARAMETERS.md`
-- usage and evaluation instructions in this README
-
+Use a new or empty output directory. For sequence inference, store each video's ordered frames in a separate directory. Model checkpoints for the reported experiments are planned for release upon acceptance, with the corresponding code version and commands. See the [training and evaluation guide](docs/training.md) for the data layout, split protocol, and additional options.

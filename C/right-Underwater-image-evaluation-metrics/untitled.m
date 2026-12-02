@@ -1,0 +1,349 @@
+%% 图9 鱼体体长与体重估测结果对比
+% 中英文对照
+% 保持原始字号设置：
+% 坐标标题 11 pt
+% 图例 9 pt
+% 坐标刻度 10 pt
+% 子图标签 11 pt
+
+clear;
+clc;
+close all;
+
+%% 1 基本设置
+
+% 中文名称，用于命令行输出
+speciesOrder = ["鲫鱼","鲈鱼","花鲢","草鱼"];
+
+% 中英文对照名称，用于图例
+speciesDisplay = { ...
+    '鲫鱼 Crucian carp', ...
+    '鲈鱼 Perch', ...
+    '花鲢 Bighead carp', ...
+    '草鱼 Grass carp' ...
+};
+
+% 不同点型
+markers = {'o','s','^','d'};
+
+% 不同颜色
+colors = [
+    0.00 0.45 0.74;   % 鲫鱼：蓝色
+    0.85 0.33 0.10;   % 鲈鱼：橙红色
+    0.47 0.67 0.19;   % 花鲢：绿色
+    0.49 0.18 0.56    % 草鱼：紫色
+];
+
+
+%% 2 鲫鱼（10尾）
+L_true_1 = [15.8 16.5 17.1 17.6 18.0 18.5 19.0 19.6 20.2 21.0];
+L_pred_1 = [15.25 16.91 16.42 18.39 17.64 19.06 18.15 20.09 19.19 21.74];
+
+W_true_1 = [86 94 99 104 108 114 120 128 136 145];
+W_pred_1 = [80.0 98.7 91.1 110.2 103.7 124.3 112.8 137.0 122.4 156.6];
+
+
+%% 3 鲈鱼（10尾）
+L_true_2 = [23.5 24.3 25.0 25.8 26.4 26.8 27.6 28.5 29.5 30.5];
+L_pred_2 = [22.68 24.91 24.00 26.96 25.87 27.60 26.36 29.21 28.03 31.57];
+
+W_true_2 = [235 248 260 273 284 288 303 320 338 357];
+W_pred_2 = [218.6 260.4 239.2 289.4 272.6 313.9 284.8 342.4 304.2 385.6];
+
+
+%% 4 花鲢（10尾）
+L_true_3 = [55 57 59 60 61 62 64 66 68 70];
+L_pred_3 = [52.25 59.00 55.76 63.60 59.17 64.79 60.16 68.64 63.24 73.50];
+
+W_true_3 = [1650 1740 1830 1890 1943 2000 2110 2220 2340 2460];
+W_pred_3 = [1485.0 1861.8 1610.4 2060.1 1826.4 2280.0 1920.1 2442.0 1965.6 2755.2];
+
+
+%% 5 草鱼（10尾）
+L_true_4 = [56 58 60 61 62 63 65 67 69 71];
+L_pred_4 = [53.20 60.03 56.70 64.66 60.14 65.84 61.10 69.68 64.17 74.55];
+
+W_true_4 = [1600 1690 1780 1840 1886 1940 2050 2160 2280 2400];
+W_pred_4 = [1440.0 1808.3 1566.4 2005.6 1772.8 2211.6 1865.5 2376.0 1915.2 2688.0];
+
+
+%% 6 数据整理
+L_true = {L_true_1,L_true_2,L_true_3,L_true_4};
+L_pred = {L_pred_1,L_pred_2,L_pred_3,L_pred_4};
+
+W_true = {W_true_1,W_true_2,W_true_3,W_true_4};
+W_pred = {W_pred_1,W_pred_2,W_pred_3,W_pred_4};
+
+
+%% 7 分鱼种计算评价指标
+fprintf('=========================================\n');
+fprintf('           分鱼种估测结果\n');
+fprintf('=========================================\n');
+
+for i = 1:4
+
+    Lt = L_true{i};
+    Lp = L_pred{i};
+
+    Wt = W_true{i};
+    Wp = W_pred{i};
+
+    % ---------- 体长 ----------
+    MAE_L  = mean(abs(Lp-Lt));
+    RMSE_L = sqrt(mean((Lp-Lt).^2));
+    MAPE_L = mean(abs((Lp-Lt)./Lt))*100;
+
+    C = corrcoef(Lt,Lp);
+    R2_L = C(1,2)^2;
+
+    % ---------- 体重 ----------
+    MAE_W  = mean(abs(Wp-Wt));
+    RMSE_W = sqrt(mean((Wp-Wt).^2));
+    MAPE_W = mean(abs((Wp-Wt)./Wt))*100;
+
+    C = corrcoef(Wt,Wp);
+    R2_W = C(1,2)^2;
+
+    fprintf('\n%s：\n',speciesOrder(i));
+
+    fprintf(['体长：MAE = %.2f cm，RMSE = %.2f cm，' ...
+             'MAPE = %.2f%%，R2 = %.3f\n'], ...
+             MAE_L,RMSE_L,MAPE_L,R2_L);
+
+    fprintf(['体重：MAE = %.1f g，RMSE = %.1f g，' ...
+             'MAPE = %.2f%%，R2 = %.3f\n'], ...
+             MAE_W,RMSE_W,MAPE_W,R2_W);
+end
+
+
+%% 8 创建图9
+figure( ...
+    'Color','w', ...
+    'Position',[100 100 1120 500]);
+
+t = tiledlayout(1,2, ...
+    'TileSpacing','compact', ...
+    'Padding','compact');
+
+
+%% =========================================================
+% 图9(a) 体长估测
+% ==========================================================
+ax1 = nexttile;
+hold(ax1,'on');
+box(ax1,'on');
+
+for i = 1:4
+
+    scatter(ax1, ...
+        L_true{i}, ...
+        L_pred{i}, ...
+        60, ...
+        'Marker',markers{i}, ...
+        'MarkerFaceColor',colors(i,:), ...
+        'MarkerEdgeColor',colors(i,:), ...
+        'MarkerFaceAlpha',0.60, ...
+        'LineWidth',1.1, ...
+        'DisplayName',speciesDisplay{i});
+
+end
+
+
+%% 体长总体范围
+all_L_true = [L_true_1 L_true_2 L_true_3 L_true_4];
+all_L_pred = [L_pred_1 L_pred_2 L_pred_3 L_pred_4];
+
+minL = min([all_L_true all_L_pred]);
+maxL = max([all_L_true all_L_pred]);
+
+padL = 0.05*(maxL-minL);
+
+lowerL = minL-padL;
+upperL = maxL+padL;
+
+
+%% 1:1参考线
+plot(ax1, ...
+    [lowerL upperL], ...
+    [lowerL upperL], ...
+    'k--', ...
+    'LineWidth',1.2, ...
+    'HandleVisibility','off');
+
+
+%% 坐标范围
+xlim(ax1,[lowerL upperL]);
+ylim(ax1,[lowerL upperL]);
+
+axis(ax1,'square');
+
+
+%% 横坐标：中英文对照
+xlabel(ax1, ...
+    '人工实测体长/cm  Measured body length/cm', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% 纵坐标：中英文对照
+ylabel(ax1, ...
+    '声呐估测体长/cm  Sonar-estimated body length/cm', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% 图例
+lgd1 = legend(ax1, ...
+    'Location','southeast', ...
+    'FontName','SimSun', ...
+    'FontSize',9, ...
+    'TextColor','k', ...
+    'Box','off');
+
+lgd1.Interpreter = 'none';
+
+
+%% 坐标轴样式
+set(ax1, ...
+    'FontName','Times New Roman', ...
+    'FontSize',10, ...
+    'LineWidth',1, ...
+    'XColor','k', ...
+    'YColor','k', ...
+    'Box','on');
+
+
+%% (a) 子图标签
+text(ax1, ...
+    0.5,-0.16, ...
+    '(a) 体长估测 Length estimation', ...
+    'Units','normalized', ...
+    'HorizontalAlignment','center', ...
+    'VerticalAlignment','top', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% =========================================================
+% 图9(b) 体重估测
+% ==========================================================
+ax2 = nexttile;
+hold(ax2,'on');
+box(ax2,'on');
+
+for i = 1:4
+
+    scatter(ax2, ...
+        W_true{i}, ...
+        W_pred{i}, ...
+        60, ...
+        'Marker',markers{i}, ...
+        'MarkerFaceColor',colors(i,:), ...
+        'MarkerEdgeColor',colors(i,:), ...
+        'MarkerFaceAlpha',0.60, ...
+        'LineWidth',1.1, ...
+        'DisplayName',speciesDisplay{i});
+
+end
+
+
+%% 体重总体范围
+all_W_true = [W_true_1 W_true_2 W_true_3 W_true_4];
+all_W_pred = [W_pred_1 W_pred_2 W_pred_3 W_pred_4];
+
+minW = min([all_W_true all_W_pred]);
+maxW = max([all_W_true all_W_pred]);
+
+padW = 0.05*(maxW-minW);
+
+lowerW = minW-padW;
+upperW = maxW+padW;
+
+
+%% 1:1参考线
+plot(ax2, ...
+    [lowerW upperW], ...
+    [lowerW upperW], ...
+    'k--', ...
+    'LineWidth',1.2, ...
+    'HandleVisibility','off');
+
+
+%% 坐标范围
+xlim(ax2,[lowerW upperW]);
+ylim(ax2,[lowerW upperW]);
+
+axis(ax2,'square');
+
+
+%% 横坐标：中英文对照
+xlabel(ax2, ...
+    '人工称量体重/g  Measured body weight/g', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% 纵坐标：中英文对照
+ylabel(ax2, ...
+    '系统估测体重/g  Estimated body weight/g', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% 图例
+lgd2 = legend(ax2, ...
+    'Location','southeast', ...
+    'FontName','SimSun', ...
+    'FontSize',9, ...
+    'TextColor','k', ...
+    'Box','off');
+
+lgd2.Interpreter = 'none';
+
+
+%% 坐标轴样式
+set(ax2, ...
+    'FontName','Times New Roman', ...
+    'FontSize',10, ...
+    'LineWidth',1, ...
+    'XColor','k', ...
+    'YColor','k', ...
+    'Box','on');
+
+
+%% (b) 子图标签
+text(ax2, ...
+    0.5,-0.16, ...
+    '(b) 体重估测 Weight estimation', ...
+    'Units','normalized', ...
+    'HorizontalAlignment','center', ...
+    'VerticalAlignment','top', ...
+    'FontName','SimSun', ...
+    'FontSize',11, ...
+    'FontWeight','normal', ...
+    'Color','k');
+
+
+%% 9 调整整体布局
+% 给底部(a)(b)标签留出空间
+t.OuterPosition = [0.04 0.10 0.94 0.86];
+
+
+%% 10 保存600 dpi图片
+exportgraphics(gcf, ...
+    'Fig9_length_weight_comparison.tif', ...
+    'Resolution',600);
+
+exportgraphics(gcf, ...
+    'Fig9_length_weight_comparison.png', ...
+    'Resolution',600);
